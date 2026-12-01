@@ -1,0 +1,6 @@
+node_modules
+recordings
+speaches-models
+.env
+.git
+tests

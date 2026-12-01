@@ -1,0 +1,29 @@
+services:
+  recorder:
+    build: .
+    container_name: meeting-recorder
+    init: true            # --init: reaps zombie Chromium/ffmpeg processes
+    ipc: host             # --ipc=host: Chromium crashes with Docker's default 64MB /dev/shm
+    env_file: .env
+    ports:
+      - "3005:3005"
+    volumes:
+      - ./recordings:/recordings
+    depends_on:
+      - speaches
+    restart: unless-stopped
+
+  speaches:
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    container_name: meeting-transcriber
+    volumes:
+      - ./speaches-models:/root/.cache/huggingface
+    # GPU? Use ghcr.io/speaches-ai/speaches:latest-cuda and uncomment:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    restart: unless-stopped
