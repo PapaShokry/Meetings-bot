@@ -16,6 +16,9 @@ function loadConfig(env = process.env) {
   return {
     // Server & security
     port: envInt(env, 'PORT', 3005),
+    // Loopback only by default: expose remotely through a TLS reverse proxy
+    // (see README), never as a plain-HTTP public port.
+    host: env.HOST || '127.0.0.1',
     apiSecretKey: env.API_SECRET_KEY || '',
     maxConcurrentJobs: envInt(env, 'MAX_CONCURRENT_JOBS', 1),
 

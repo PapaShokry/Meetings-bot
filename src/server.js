@@ -74,8 +74,8 @@ function main() {
   });
   const app = createApp({ config, jobManager });
   startRetentionLoop(config);
-  app.listen(config.port, () => {
-    console.log(`meeting-recorder API listening on :${config.port} (max ${config.maxConcurrentJobs} concurrent job(s))`);
+  app.listen(config.port, config.host, () => {
+    console.log(`meeting-recorder API listening on ${config.host}:${config.port} (max ${config.maxConcurrentJobs} concurrent job(s))`);
   });
 }
 

@@ -6,7 +6,9 @@ services:
     ipc: host             # --ipc=host: Chromium crashes with Docker's default 64MB /dev/shm
     env_file: .env
     ports:
-      - "3005:3005"
+      # Loopback only: reach the API from the host or a TLS reverse proxy,
+      # never as a plain-HTTP public port (see README "Remote access").
+      - "127.0.0.1:3005:3005"
     volumes:
       - ./recordings:/recordings
     depends_on:

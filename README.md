@@ -24,6 +24,30 @@ cp .env.example .env   # set API_SECRET_KEY and DEFAULT_WEBHOOK_URL
 docker compose up -d --build
 ```
 
+The API binds to **127.0.0.1 only** (both in the app and in the compose port mapping). It is reachable from the VPS itself and from Docker containers on the same network — never from the public internet over plain HTTP.
+
+### Remote access (n8n on another host, etc.)
+
+Put the API behind a TLS reverse proxy; do not expose the port directly. Example with Caddy on the same VPS:
+
+```
+recorder.yourdomain.com {
+    reverse_proxy 127.0.0.1:3005
+}
+```
+
+Keep `HOST=127.0.0.1` in `.env` and point clients at `https://recorder.yourdomain.com`. Only set `HOST=0.0.0.0` if the API stays inside a private network (e.g. a VPN) — the bearer token is the only authentication, and it must never travel over plain HTTP.
+
+### Your first live test
+
+Before recording anything real:
+
+1. Create a **test room** of your own on FreeConferenceCall.com.
+2. Have one or two people join who **know and agree** they are being recorded. Recording people without their consent may be illegal where they are.
+3. Keep `TRANSCRIPTION_PROVIDER=local_speaches` (audio never leaves your VPS) and leave S3 unset, so the artifacts stay local and private in `./recordings/`.
+4. Join with a transparent bot name (e.g. `bot_name: "Recording bot"`), run a short call, then check `video.mp4` and `transcript.txt`, and delete the test artifacts.
+5. Only then move to real meetings — always announce the recording to every participant (see [docs/n8n-workflow.md](docs/n8n-workflow.md) for adding a notice step to automation).
+
 Join a meeting:
 
 ```bash
