@@ -14,6 +14,8 @@ WORKDIR /app
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     NODE_ENV=production \
+    # Keep the Node API process small on tiny VPSs
+    NODE_OPTIONS=--max-old-space-size=256 \
     DISPLAY=:99
 
 COPY package.json package-lock.json* ./

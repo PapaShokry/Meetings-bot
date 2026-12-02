@@ -10,6 +10,15 @@ const CHROMIUM_ARGS = [
   '--autoplay-policy=no-user-gesture-required',
   '--no-sandbox',
   '--disable-dev-shm-usage',
+  // Memory savers for small VPSs:
+  '--disable-gpu',
+  '--disable-extensions',
+  '--disable-background-networking',
+  '--disable-sync',
+  '--disable-translate',
+  '--metrics-recording-only',
+  '--no-first-run',
+  '--js-flags=--max-old-space-size=256',
   // Chromium output goes to the PulseAudio default sink (the null sink the
   // entrypoint creates), so the bot never makes sound on the host.
 ];

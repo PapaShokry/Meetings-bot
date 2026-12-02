@@ -4,6 +4,7 @@ services:
     container_name: meeting-recorder
     init: true            # --init: reaps zombie Chromium/ffmpeg processes
     ipc: host             # --ipc=host: Chromium crashes with Docker's default 64MB /dev/shm
+    mem_limit: 1500m      # cap the whole recorder (browser + ffmpeg + API)
     env_file: .env
     ports:
       # Loopback only: reach the API from the host or a TLS reverse proxy,
@@ -17,9 +18,13 @@ services:
       - speaches
     restart: unless-stopped
 
+  # Local Whisper needs 2 GB+ RAM on its own — on a small VPS use cloud
+  # transcription (TRANSCRIPTION_PROVIDER=groq/openai/gemini) and leave this
+  # off. Start it explicitly with: docker compose --profile local-whisper up -d
   speaches:
     image: ghcr.io/speaches-ai/speaches:latest-cpu
     container_name: meeting-transcriber
+    profiles: ["local-whisper"]
     volumes:
       - ./speaches-models:/root/.cache/huggingface
     # GPU? Use ghcr.io/speaches-ai/speaches:latest-cuda and uncomment:

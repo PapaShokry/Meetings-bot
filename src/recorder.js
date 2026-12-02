@@ -6,7 +6,7 @@ const { spawn } = require('child_process');
  * same pipeline can be tested against lavfi sources without Xvfb/PulseAudio. */
 function buildCaptureArgs({
   display = ':99', audioSource = 'meeting_audio.monitor',
-  width = 1280, height = 720, fps = 20, preset = 'veryfast', crf = 28,
+  width = 1280, height = 720, fps = 15, preset = 'veryfast', crf = 28, threads = 2,
   outputPath, durationSeconds = null, videoInput = null, audioInput = null,
 }) {
   const args = ['-hide_banner', '-loglevel', 'warning'];
@@ -14,6 +14,8 @@ function buildCaptureArgs({
   args.push(...(audioInput || ['-f', 'pulse', '-i', audioSource]));
   // Crash-safe: .mkv tolerates a killed process; remuxed to .mp4 afterwards.
   args.push('-c:v', 'libx264', '-preset', preset, '-crf', String(crf), '-pix_fmt', 'yuv420p');
+  // Capped threads keep ffmpeg's CPU and memory arenas small on tiny VPSs.
+  args.push('-threads', String(threads));
   args.push('-c:a', 'aac', '-b:a', '128k');
   // -t as an OUTPUT option caps the whole capture (an input-side -t would
   // limit only one input and let an infinite source run forever).

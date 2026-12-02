@@ -22,13 +22,14 @@ function loadConfig(env = process.env) {
     apiSecretKey: env.API_SECRET_KEY || '',
     maxConcurrentJobs: envInt(env, 'MAX_CONCURRENT_JOBS', 1),
 
-    // Display & video
+    // Display & video (defaults tuned for small VPSs; raise on bigger ones)
     display: env.DISPLAY || ':99',
     displayWidth: envInt(env, 'DISPLAY_WIDTH', 1280),
     displayHeight: envInt(env, 'DISPLAY_HEIGHT', 720),
-    videoFps: envInt(env, 'VIDEO_FPS', 20),
+    videoFps: envInt(env, 'VIDEO_FPS', 15),
     ffmpegPreset: env.FFMPEG_PRESET || 'veryfast',
     ffmpegCrf: envInt(env, 'FFMPEG_CRF', 28),
+    ffmpegThreads: envInt(env, 'FFMPEG_THREADS', 2),
     audioSink: env.AUDIO_SINK || 'meeting_audio',
 
     // Bot defaults (keep the name transparent: participants must know it records)
@@ -50,6 +51,9 @@ function loadConfig(env = process.env) {
     // Storage & retention
     recordingsDir: env.RECORDINGS_DIR || '/recordings',
     retentionDays: envInt(env, 'RETENTION_DAYS', 7),
+    // Delete the local video/audio once uploaded (Drive or S3). Saves disk on
+    // small VPSs; transcripts stay local either way.
+    deleteLocalAfterUpload: env.DELETE_LOCAL_AFTER_UPLOAD === 'true',
     retentionSweepMinutes: envInt(env, 'RETENTION_SWEEP_MINUTES', 60),
     s3Endpoint: env.S3_ENDPOINT || '',
     s3Bucket: env.S3_BUCKET || '',

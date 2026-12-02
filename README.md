@@ -107,9 +107,31 @@ Recordings land in `./recordings/<job_id>/` (`video.mp4`, `audio.mp3`, `transcri
 
 ### VPS sizing
 
-- Cloud transcription (Groq/OpenAI/Gemini): 2 vCPU, 4 GB RAM, 20 GB SSD.
-- Local Speaches on CPU: 4 vCPU, 8 GB RAM, 40 GB SSD.
-- Disk: roughly 150–300 MB per recorded hour at 720p/20fps/CRF 28.
+- Cloud transcription (Groq/OpenAI/Gemini): **2 GB RAM works** with the defaults below (see "Running on a 2 GB VPS"). 4 GB is comfortable.
+- Local Speaches on CPU: 4 vCPU, 8 GB RAM, 40 GB SSD (needs 2 GB+ RAM on its own).
+- Disk: roughly 150–300 MB per recorded hour at 720p/15fps/CRF 28.
+
+### Running on a 2 GB VPS
+
+The defaults are already tuned for a 2 GB VPS (720p/15fps capture, 2 ffmpeg threads, memory-saver Chromium flags, 256 MB Node heap cap, one recording at a time, `mem_limit: 1500m` in compose). What to do on top:
+
+1. **Use cloud transcription** (`TRANSCRIPTION_PROVIDER=groq` — free tier — or `openai`/`gemini`). Local Speaches needs 2 GB+ by itself and only starts with `docker compose --profile local-whisper up -d`, so a plain `docker compose up -d` stays light.
+2. **Add swap** if you have none (Chromium spikes matter more than steady use):
+   ```bash
+   sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+   sudo mkswap /swapfile && sudo swapon /swapfile
+   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+   ```
+3. **Save disk too**: set `DELETE_LOCAL_AFTER_UPLOAD=true` once Drive upload works — video/audio are removed locally after upload (transcripts stay).
+4. Watch mode holds no browser between checks; it launches a probe, closes it, and only records when a meeting is live.
+
+Measured peak memory (this repo's sandbox, low-RAM defaults; your VPS will differ):
+- Node API server, idle: **~63 MB** (measured)
+- ffmpeg, 720p/15fps x264 encode: **~159 MB** (measured)
+- Chromium, headless blank page with the low-RAM flags: **~523 MB** (measured)
+- Xvfb + PulseAudio + a real meeting page on top: **~150–350 MB** (estimate)
+
+So a recording peaks at roughly **0.9–1.2 GB** (estimate) — fits a 2 GB VPS alongside n8n (~300–500 MB) as long as swap exists and only one recording runs (`MAX_CONCURRENT_JOBS=1`, the default).
 
 ## API
 

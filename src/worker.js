@@ -62,6 +62,7 @@ async function runMeetingJob(job, jobManager, config) {
       fps: config.videoFps,
       preset: config.ffmpegPreset,
       crf: config.ffmpegCrf,
+      threads: config.ffmpegThreads,
       // Test hook: inject lavfi inputs so the pipeline runs without Xvfb/PulseAudio.
       ...(config.captureOverrides || {}),
     });
@@ -150,6 +151,15 @@ async function runMeetingJob(job, jobManager, config) {
         return null;
       });
       if (drive) job.artifacts.drive = drive;
+    }
+
+    // Small-VPS mode: once anything uploaded successfully, drop the heavy
+    // local media (transcripts always stay local).
+    if (config.deleteLocalAfterUpload && (job.artifacts.drive || job.artifacts.publicVideoUrl)) {
+      for (const file of [mkvPath, mp4Path, audioPath]) {
+        fs.rmSync(file, { force: true });
+      }
+      job.artifacts.localMediaDeleted = true;
     }
   }
 

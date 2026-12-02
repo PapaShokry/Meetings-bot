@@ -68,6 +68,15 @@ test('SilenceTracker resets when sound returns', () => {
   assert.equal(tracker.check(t0 + 90 * 1000), false);
 });
 
+test('buildCaptureArgs caps threads and defaults to 15 fps', () => {
+  const { buildCaptureArgs } = require('../src/recorder');
+  const args = buildCaptureArgs({ outputPath: '/tmp/o.mkv' });
+  assert.match(args.join(' '), /-framerate 15 /);
+  assert.match(args.join(' '), /-threads 2 /);
+  const args4 = buildCaptureArgs({ outputPath: '/tmp/o.mkv', threads: 4 });
+  assert.match(args4.join(' '), /-threads 4 /);
+});
+
 test('getAdapter returns adapters and rejects unknown platforms', () => {
   assert.equal(getAdapter('freeconferencecall').platform, 'freeconferencecall');
   assert.throws(() => getAdapter('webex'), /Unknown platform/);
