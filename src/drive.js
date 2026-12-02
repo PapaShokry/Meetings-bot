@@ -87,4 +87,20 @@ async function uploadToDrive(jobId, files, config, { client } = {}) {
   return out;
 }
 
-module.exports = { resolveDriveAuth, isDriveConfigured, createDriveClient, uploadToDrive };
+/** Turn Drive API errors into actionable messages (surfaced in logs + webhook). */
+function describeDriveError(err) {
+  const apiError = err?.response?.data?.error;
+  const code = typeof apiError === 'string' ? apiError : apiError?.status;
+  const reason = apiError?.errors?.[0]?.reason;
+  if (code === 'invalid_grant' || reason === 'invalid_grant' || /invalid_grant/.test(err.message || '')) {
+    return 'Google Drive upload failed: the OAuth refresh token is expired or revoked (invalid_grant). '
+      + 'Re-run scripts/gdrive-auth.js and replace secrets/gdrive-oauth.json. '
+      + 'Note: OAuth apps left in "Testing" status get refresh tokens that expire after 7 days — publish the app.';
+  }
+  if (reason === 'storageQuotaExceeded' || /storage quota/i.test(err.message || '')) {
+    return 'Google Drive upload failed: storage quota exceeded. If this is a service account, they cannot own files — use OAuth credentials or a Shared Drive.';
+  }
+  return `Google Drive upload failed: ${err.message}`;
+}
+
+module.exports = { resolveDriveAuth, isDriveConfigured, createDriveClient, uploadToDrive, describeDriveError };

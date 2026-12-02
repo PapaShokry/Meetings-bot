@@ -8,7 +8,7 @@ const { decideStop } = base;
 const { startRecording, remuxToMp4, extractAudio, startSilenceMonitor } = require('./recorder');
 const { transcribe, writeTranscriptOutputs } = require('./transcriber');
 const { ensureJobDir, uploadToS3 } = require('./storage');
-const { isDriveConfigured, uploadToDrive } = require('./drive');
+const { isDriveConfigured, uploadToDrive, describeDriveError } = require('./drive');
 const { sendWebhook, buildWebhookPayload } = require('./webhook');
 
 /** Full pipeline for one meeting job:
@@ -144,7 +144,11 @@ async function runMeetingJob(job, jobManager, config) {
         audioPath: job.artifacts.audioPath,
         transcriptTxt: job.artifacts.transcriptTxt,
         transcriptSrt: job.artifacts.transcriptSrt,
-      }, config, { client: config._driveClient }).catch((err) => { console.error(`[${job.id}] Drive upload: ${err.message}`); return null; });
+      }, config, { client: config._driveClient }).catch((err) => {
+        job.artifacts.driveError = describeDriveError(err);
+        console.error(`[${job.id}] Drive upload failed: ${job.artifacts.driveError}`);
+        return null;
+      });
       if (drive) job.artifacts.drive = drive;
     }
   }

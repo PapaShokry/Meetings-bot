@@ -62,6 +62,7 @@ function buildWebhookPayload(job) {
           transcript_srt: job.artifacts.transcriptSrt || null,
           transcript_json: job.artifacts.transcriptJson || null,
           public_video_url: job.artifacts.publicVideoUrl || null,
+          drive_error: job.artifacts.driveError || null,
           drive_folder_url: job.artifacts.drive?.driveFolderUrl || null,
           drive_video_url: job.artifacts.drive?.videoPath?.url || null,
           drive_transcript_txt_url: job.artifacts.drive?.transcriptTxt?.url || null,

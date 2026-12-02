@@ -80,7 +80,7 @@ When `GOOGLE_DRIVE_FOLDER_ID` is set, every finished meeting is uploaded to a pe
 One-time setup (about 10 minutes). The default uses **your own Google account** via OAuth — this is what works with a normal (gmail) account. Per Google's docs, service accounts have no storage quota and can't own files, so a service account only works when the folder lives in a Workspace **Shared Drive** (see the option at the end).
 
 1. In Google Cloud Console, create a project (or reuse one) and enable the **Google Drive API** (APIs & Services → Library).
-2. Go to **APIs & Services → OAuth consent screen**: choose **External**, fill in any app name and your email, and add your own Gmail address as a **test user** (required while the app is unverified).
+2. Go to **APIs & Services → OAuth consent screen**: choose **External**, fill in any app name and your email, and add your own Gmail address as a **test user**. Then click **Publish app** (In production) on the same screen — important: apps left in *Testing* status issue refresh tokens that **expire after 7 days** (per Google's OAuth docs). Publishing does not require Google's verification for personal use; when you sign in you'll just get an "unverified app" warning you can click past.
 3. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID**, pick **Desktop app**, and download the JSON.
 4. Save it as `secrets/gdrive-oauth-client.json` in the repo on any machine with Node (your own PC is fine), then run:
    ```bash

@@ -6,7 +6,20 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const { resolveDriveAuth, isDriveConfigured, uploadToDrive } = require('../src/drive');
+const { resolveDriveAuth, isDriveConfigured, uploadToDrive, describeDriveError } = require('../src/drive');
+
+test('describeDriveError flags an expired/revoked refresh token with the fix', () => {
+  const msg = describeDriveError(new Error('invalid_grant: Token has been expired or revoked'));
+  assert.match(msg, /expired or revoked/);
+  assert.match(msg, /gdrive-auth\.js/);
+  const apiErr = describeDriveError({ response: { data: { error: 'invalid_grant' } } });
+  assert.match(apiErr, /invalid_grant/);
+});
+
+test('describeDriveError explains the service-account quota case', () => {
+  const msg = describeDriveError(new Error('Service Accounts do not have storage quota'));
+  assert.match(msg, /storage quota/i);
+});
 
 test('resolveDriveAuth prefers OAuth credentials over a service account', () => {
   const files = {
