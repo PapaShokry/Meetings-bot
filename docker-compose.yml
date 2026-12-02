@@ -13,14 +13,13 @@ services:
     volumes:
       - ./recordings:/recordings
       - ./data:/data                 # watch-links list (persistent)
-      - ./secrets:/secrets:ro        # Google service account key (optional)
-    depends_on:
-      - speaches
+      - ./secrets:/secrets:ro        # Google OAuth / service account credentials (optional)
     restart: unless-stopped
 
-  # Local Whisper needs 2 GB+ RAM on its own — on a small VPS use cloud
-  # transcription (TRANSCRIPTION_PROVIDER=groq/openai/gemini) and leave this
-  # off. Start it explicitly with: docker compose --profile local-whisper up -d
+  # Local Whisper needs 2 GB+ RAM on its own — the default profile does NOT
+  # start it (the recorder has no dependency on it). Start it explicitly with:
+  #   docker compose --profile local-whisper up -d
+  # and set TRANSCRIPTION_PROVIDER=local_speaches.
   speaches:
     image: ghcr.io/speaches-ai/speaches:latest-cpu
     container_name: meeting-transcriber

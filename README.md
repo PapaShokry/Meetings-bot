@@ -24,7 +24,9 @@ cp .env.example .env   # set API_SECRET_KEY and DEFAULT_WEBHOOK_URL
 docker compose up -d --build
 ```
 
-The API binds to **127.0.0.1 only** (both in the app and in the compose port mapping). It is reachable from the VPS itself and from Docker containers on the same network — never from the public internet over plain HTTP.
+Transcription defaults to **off** (`TRANSCRIPTION_PROVIDER=none`): you get the video (with audio integrated) and can enable transcripts later. Cloud transcription (groq/openai/gemini) sends the audio to a third party — enable it only for meetings whose participants agreed; local Speaches keeps audio on the VPS (`docker compose --profile local-whisper up -d`, needs 2 GB+ extra RAM).
+
+The API stays private: the app listens on the container interface (`HOST=0.0.0.0`), and the host publishes **127.0.0.1:3005 only**, so it is reachable from the VPS itself and from containers on the compose network (like n8n) — never from the public internet over plain HTTP. Every endpoint still requires the bearer token. Running without Docker? Set `HOST=127.0.0.1` in `.env`.
 
 ### Remote access (n8n on another host, etc.)
 
@@ -36,7 +38,7 @@ recorder.yourdomain.com {
 }
 ```
 
-Keep `HOST=127.0.0.1` in `.env` and point clients at `https://recorder.yourdomain.com`. Only set `HOST=0.0.0.0` if the API stays inside a private network (e.g. a VPN) — the bearer token is the only authentication, and it must never travel over plain HTTP.
+Point clients at `https://recorder.yourdomain.com` and keep the host port published on 127.0.0.1. The bearer token is the only authentication, and it must never travel over plain HTTP.
 
 ### Your first live test
 
@@ -71,7 +73,7 @@ curl -H "Authorization: Bearer $API_SECRET_KEY" http://localhost:3005/api/watch
 curl -X DELETE -H "Authorization: Bearer $API_SECRET_KEY" http://localhost:3005/api/watch/<watch_id>
 ```
 
-The list persists in `./data/watch-links.json`.
+The list persists in `./data/watch-links.json`. Only add rooms where every participant has been told the room is watched and has agreed to recurring recording — watch mode re-records future meetings in the same room automatically, so one-time consent to a single call is not enough.
 
 ### Google Drive upload
 

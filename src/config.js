@@ -16,9 +16,10 @@ function loadConfig(env = process.env) {
   return {
     // Server & security
     port: envInt(env, 'PORT', 3005),
-    // Loopback only by default: expose remotely through a TLS reverse proxy
-    // (see README), never as a plain-HTTP public port.
-    host: env.HOST || '127.0.0.1',
+    // Inside Docker the app must bind the container interface so the
+    // host's loopback-only port publish can reach it (the host-side mapping
+    // is what keeps it private). Running bare-metal? Set HOST=127.0.0.1.
+    host: env.HOST || '0.0.0.0',
     apiSecretKey: env.API_SECRET_KEY || '',
     maxConcurrentJobs: envInt(env, 'MAX_CONCURRENT_JOBS', 1),
 
@@ -40,8 +41,8 @@ function loadConfig(env = process.env) {
     silenceTimeoutMinutes: envInt(env, 'SILENCE_TIMEOUT_MINUTES', 10),
     maxDurationMinutes: envInt(env, 'MAX_DURATION_MINUTES', 180),
 
-    // Transcription
-    transcriptionProvider: env.TRANSCRIPTION_PROVIDER || 'local_speaches',
+    // Transcription (off unless explicitly enabled; cloud sends audio out)
+    transcriptionProvider: env.TRANSCRIPTION_PROVIDER || 'none',
     speachesUrl: env.SPEACHES_URL || 'http://speaches:8000/v1/audio/transcriptions',
     whisperModel: env.WHISPER_MODEL || 'Systran/faster-whisper-small',
     groqApiKey: env.GROQ_API_KEY || '',
