@@ -77,17 +77,24 @@ The list persists in `./data/watch-links.json`.
 
 When `GOOGLE_DRIVE_FOLDER_ID` is set, every finished meeting is uploaded to a per-job folder in Drive: `video.mp4` (video with the audio integrated), `audio.mp3`, `transcript.txt`, `transcript.srt`. The completion webhook then includes `drive_folder_url` / `drive_video_url`. Files stay private to whoever the Drive folder is shared with.
 
-Setup, one by one:
+One-time setup (about 10 minutes). The default uses **your own Google account** via OAuth — this is what works with a normal (gmail) account. Per Google's docs, service accounts have no storage quota and can't own files, so a service account only works when the folder lives in a Workspace **Shared Drive** (see the option at the end).
 
-1. In Google Cloud Console, create a project (or reuse one) and enable the **Google Drive API**.
-2. Create a **service account** (IAM & Admin → Service Accounts). No special role needed.
-3. On that service account, create a **JSON key** and download it.
-4. Save it on the VPS as `Meetings-bot/secrets/gdrive-sa.json` (the compose file mounts `./secrets` read-only). Never paste the key into chat or commit it.
-5. In Google Drive, create a folder for the recordings, click **Share**, and share it with the service account's email (ends in `@....iam.gserviceaccount.com`) as **Editor**.
-6. Copy the folder's ID from its URL (`drive.google.com/drive/folders/<ID>`) into `GOOGLE_DRIVE_FOLDER_ID` in `.env`.
-7. `docker compose up -d --build` — done. New recordings upload automatically.
+1. In Google Cloud Console, create a project (or reuse one) and enable the **Google Drive API** (APIs & Services → Library).
+2. Go to **APIs & Services → OAuth consent screen**: choose **External**, fill in any app name and your email, and add your own Gmail address as a **test user** (required while the app is unverified).
+3. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID**, pick **Desktop app**, and download the JSON.
+4. Save it as `secrets/gdrive-oauth-client.json` in the repo on any machine with Node (your own PC is fine), then run:
+   ```bash
+   npm install
+   node scripts/gdrive-auth.js
+   ```
+   It prints a Google sign-in link; open it, allow access, and it writes `secrets/gdrive-oauth.json` (your refresh token, file mode 0600).
+5. Copy `gdrive-oauth.json` to the VPS as `Meetings-bot/secrets/gdrive-oauth.json` (the compose file mounts `./secrets` read-only). Never paste it into chat or commit it.
+6. In Google Drive, create a folder for the recordings and copy its ID from the URL (`drive.google.com/drive/folders/<ID>`) into `GOOGLE_DRIVE_FOLDER_ID` in `.env`. You own the files, so they count against your normal storage.
+7. `docker compose up -d --build` — done. Every finished meeting uploads automatically and the webhook includes the Drive links.
 
-Note: service accounts have no Drive storage quota of their own; the upload works because the shared folder belongs to your account. Google Workspace accounts may need an admin to allow this.
+The bot only gets the `drive.file` scope: it can see the files it created, nothing else in your Drive.
+
+**Service account option (Workspace Shared Drives only):** if the folder lives in a Shared Drive, you can instead create a service account, download its JSON key to `secrets/gdrive-sa.json`, share the Shared Drive folder with the service account's email as **Editor**, and keep `GOOGLE_DRIVE_FOLDER_ID` set. Uploads into a personal My Drive folder fail with "Service accounts don't have storage quota" — use the OAuth steps above instead.
 
 Check status / stop early:
 

@@ -3,20 +3,53 @@
 const fs = require('fs');
 const path = require('path');
 
-/** Google Drive upload (service account). One folder per job under the
- * configured parent folder; files stay private to the account owner —
- * the links we return open only for people the folder is shared with. */
+/** Google Drive upload. One folder per job under the configured parent
+ * folder; files stay private to whoever the parent folder is shared with.
+ *
+ * Auth (in order of preference):
+ *  1. OAuth 2.0 user credentials (default): a stored refresh token created
+ *     once by scripts/gdrive-auth.js. Required for personal Google accounts —
+ *     per Google's docs, service accounts have no storage quota and can't own
+ *     files, so SA uploads only work into Workspace Shared Drives.
+ *  2. Service account key (option for Workspace Shared Drives).
+ */
+
+function resolveDriveAuth(config, { existsSync = fs.existsSync, readFileSync = fs.readFileSync } = {}) {
+  const oauthFile = config.googleOAuthCredentialsFile;
+  if (oauthFile && existsSync(oauthFile)) {
+    try {
+      const creds = JSON.parse(readFileSync(oauthFile, 'utf8'));
+      if (creds.refresh_token && creds.client_id && creds.client_secret) {
+        return { type: 'oauth', credentials: creds };
+      }
+    } catch { /* fall through to service account */ }
+  }
+  if (config.googleServiceAccountKeyFile && existsSync(config.googleServiceAccountKeyFile)) {
+    return { type: 'service-account', keyFile: config.googleServiceAccountKeyFile };
+  }
+  return null;
+}
 
 function isDriveConfigured(config) {
-  return Boolean(config.googleDriveFolderId && config.googleServiceAccountKeyFile);
+  return Boolean(config.googleDriveFolderId && resolveDriveAuth(config));
 }
 
 function createDriveClient(config) {
   const { google } = require('googleapis');
-  const auth = new google.auth.GoogleAuth({
-    keyFile: config.googleServiceAccountKeyFile,
-    scopes: ['https://www.googleapis.com/auth/drive.file'],
-  });
+  const choice = resolveDriveAuth(config);
+  if (!choice) {
+    throw new Error('Drive is not configured: run scripts/gdrive-auth.js for OAuth, or provide a service account key (Workspace Shared Drives only).');
+  }
+  let auth;
+  if (choice.type === 'oauth') {
+    auth = new google.auth.OAuth2(choice.credentials.client_id, choice.credentials.client_secret);
+    auth.setCredentials({ refresh_token: choice.credentials.refresh_token });
+  } else {
+    auth = new google.auth.GoogleAuth({
+      keyFile: choice.keyFile,
+      scopes: ['https://www.googleapis.com/auth/drive.file'],
+    });
+  }
   return google.drive({ version: 'v3', auth });
 }
 
@@ -54,4 +87,4 @@ async function uploadToDrive(jobId, files, config, { client } = {}) {
   return out;
 }
 
-module.exports = { isDriveConfigured, createDriveClient, uploadToDrive };
+module.exports = { resolveDriveAuth, isDriveConfigured, createDriveClient, uploadToDrive };

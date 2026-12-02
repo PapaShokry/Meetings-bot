@@ -62,8 +62,10 @@ function loadConfig(env = process.env) {
     defaultWebhookUrl: env.DEFAULT_WEBHOOK_URL || '',
     webhookRetries: envInt(env, 'WEBHOOK_RETRIES', 3),
 
-    // Google Drive upload (service account; folder shared with its email)
+    // Google Drive upload. Default: OAuth user credentials created once by
+    // scripts/gdrive-auth.js. Service account: Workspace Shared Drives only.
     googleDriveFolderId: env.GOOGLE_DRIVE_FOLDER_ID || '',
+    googleOAuthCredentialsFile: env.GOOGLE_OAUTH_CREDENTIALS_FILE || '/secrets/gdrive-oauth.json',
     googleServiceAccountKeyFile: env.GOOGLE_SERVICE_ACCOUNT_KEY_FILE || '/secrets/gdrive-sa.json',
 
     // Watch-links mode: poll listed links, join when a meeting is active

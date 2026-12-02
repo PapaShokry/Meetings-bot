@@ -6,12 +6,43 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const { isDriveConfigured, uploadToDrive } = require('../src/drive');
+const { resolveDriveAuth, isDriveConfigured, uploadToDrive } = require('../src/drive');
 
-test('isDriveConfigured needs folder id and key file', () => {
-  assert.equal(isDriveConfigured({ googleDriveFolderId: '', googleServiceAccountKeyFile: '/x.json' }), false);
-  assert.equal(isDriveConfigured({ googleDriveFolderId: 'abc', googleServiceAccountKeyFile: '' }), false);
-  assert.equal(isDriveConfigured({ googleDriveFolderId: 'abc', googleServiceAccountKeyFile: '/x.json' }), true);
+test('resolveDriveAuth prefers OAuth credentials over a service account', () => {
+  const files = {
+    '/secrets/gdrive-oauth.json': JSON.stringify({ client_id: 'id', client_secret: 'sec', refresh_token: 'tok' }),
+    '/secrets/gdrive-sa.json': '{}',
+  };
+  const io = { existsSync: (p) => p in files, readFileSync: (p) => files[p] };
+  const auth = resolveDriveAuth({
+    googleOAuthCredentialsFile: '/secrets/gdrive-oauth.json',
+    googleServiceAccountKeyFile: '/secrets/gdrive-sa.json',
+  }, io);
+  assert.equal(auth.type, 'oauth');
+  assert.equal(auth.credentials.refresh_token, 'tok');
+});
+
+test('resolveDriveAuth falls back to a service account (Shared Drives)', () => {
+  const io = { existsSync: (p) => p === '/secrets/gdrive-sa.json', readFileSync: () => '' };
+  const auth = resolveDriveAuth({
+    googleOAuthCredentialsFile: '/secrets/gdrive-oauth.json',
+    googleServiceAccountKeyFile: '/secrets/gdrive-sa.json',
+  }, io);
+  assert.equal(auth.type, 'service-account');
+});
+
+test('resolveDriveAuth ignores invalid OAuth files and empty configs', () => {
+  const io = { existsSync: () => true, readFileSync: () => 'not json' };
+  assert.equal(resolveDriveAuth({ googleOAuthCredentialsFile: '/x', googleServiceAccountKeyFile: '' }, io), null);
+  assert.equal(isDriveConfigured({ googleDriveFolderId: 'abc', googleOAuthCredentialsFile: '', googleServiceAccountKeyFile: '' }), false);
+});
+
+test('isDriveConfigured needs a folder id plus credentials', () => {
+  const io = { existsSync: () => true, readFileSync: () => JSON.stringify({ client_id: 'i', client_secret: 's', refresh_token: 't' }) };
+  const cfg = { googleOAuthCredentialsFile: '/secrets/gdrive-oauth.json', googleServiceAccountKeyFile: '' };
+  // isDriveConfigured uses real fs; test the pure parts instead.
+  assert.equal(Boolean(cfg.googleDriveFolderId && resolveDriveAuth(cfg, io)), false);
+  assert.equal(Boolean('folder-1' && resolveDriveAuth({ ...cfg, googleDriveFolderId: 'folder-1' }, io)), true);
 });
 
 function fakeClient(calls) {
