@@ -48,7 +48,7 @@ Before recording anything real:
 4. Join with a transparent bot name (e.g. `bot_name: "Recording bot"`), run a short call, then check `video.mp4` and `transcript.txt`, and delete the test artifacts.
 5. Only then move to real meetings — always announce the recording to every participant (see [docs/n8n-workflow.md](docs/n8n-workflow.md) for adding a notice step to automation).
 
-Join a meeting:
+Join a meeting (give it just a link; it records and delivers the record when the meeting finishes):
 
 ```bash
 curl -X POST http://localhost:3005/api/join \
@@ -56,6 +56,38 @@ curl -X POST http://localhost:3005/api/join \
   -H "Content-Type: application/json" \
   -d '{"meeting_url": "https://join.freeconferencecall.com/your-room-id"}'
 ```
+
+### Watch links (auto-join recurring rooms)
+
+Add links you want watched. Every `WATCH_INTERVAL_MINUTES` (default 30) the bot probes each link and, as soon as people are in and audio is playing, starts recording immediately. After the recording ends the link re-arms after `WATCH_REJOIN_COOLDOWN_MINUTES` (default 30), so it catches the next meeting in the same room. Only add links to rooms you are allowed to record.
+
+```bash
+curl -X POST http://localhost:3005/api/watch \
+  -H "Authorization: Bearer $API_SECRET_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"meeting_url": "https://join.freeconferencecall.com/your-room-id"}'
+
+curl -H "Authorization: Bearer $API_SECRET_KEY" http://localhost:3005/api/watch
+curl -X DELETE -H "Authorization: Bearer $API_SECRET_KEY" http://localhost:3005/api/watch/<watch_id>
+```
+
+The list persists in `./data/watch-links.json`.
+
+### Google Drive upload
+
+When `GOOGLE_DRIVE_FOLDER_ID` is set, every finished meeting is uploaded to a per-job folder in Drive: `video.mp4` (video with the audio integrated), `audio.mp3`, `transcript.txt`, `transcript.srt`. The completion webhook then includes `drive_folder_url` / `drive_video_url`. Files stay private to whoever the Drive folder is shared with.
+
+Setup, one by one:
+
+1. In Google Cloud Console, create a project (or reuse one) and enable the **Google Drive API**.
+2. Create a **service account** (IAM & Admin → Service Accounts). No special role needed.
+3. On that service account, create a **JSON key** and download it.
+4. Save it on the VPS as `Meetings-bot/secrets/gdrive-sa.json` (the compose file mounts `./secrets` read-only). Never paste the key into chat or commit it.
+5. In Google Drive, create a folder for the recordings, click **Share**, and share it with the service account's email (ends in `@....iam.gserviceaccount.com`) as **Editor**.
+6. Copy the folder's ID from its URL (`drive.google.com/drive/folders/<ID>`) into `GOOGLE_DRIVE_FOLDER_ID` in `.env`.
+7. `docker compose up -d --build` — done. New recordings upload automatically.
+
+Note: service accounts have no Drive storage quota of their own; the upload works because the shared folder belongs to your account. Google Workspace accounts may need an admin to allow this.
 
 Check status / stop early:
 
@@ -127,6 +159,8 @@ Gracefully stops FFmpeg, closes the browser, and proceeds straight to transcript
 See [.env.example](.env.example) for every variable. Highlights:
 
 - `TRANSCRIPTION_PROVIDER`: `local_speaches` (default), `groq`, `openai`, `gemini`, or `none`.
+- `GOOGLE_DRIVE_FOLDER_ID` + `GOOGLE_SERVICE_ACCOUNT_KEY_FILE`: Drive upload of every finished meeting (see above).
+- `WATCH_INTERVAL_MINUTES` (default 30) / `WATCH_REJOIN_COOLDOWN_MINUTES` (default 30): watch-links probing and re-arm cadence.
 - S3 upload activates when `S3_ENDPOINT` + `S3_BUCKET` are set (install the AWS SDK: `npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner`).
 - Every FreeConferenceCall selector list can be overridden without a code change via env vars (`FCC_NAME_SELECTORS`, `FCC_JOIN_SELECTORS`, `FCC_IN_MEETING_SELECTORS`, `FCC_ENDED_SELECTORS`, ... — comma-separated). FCC changes its markup without notice; if a join starts failing, fix the selector in `.env` first.
 
@@ -145,6 +179,8 @@ meeting-recorder/
     ├── recorder.js          # FFmpeg capture, crash-safe stop, remux, audio extract
     ├── transcriber.js       # Speaches / Groq / OpenAI / Gemini clients
     ├── storage.js           # Job dirs, retention cleanup, S3/R2 upload
+    ├── drive.js             # Google Drive upload (service account)
+    ├── watcher.js           # Watch-links: probe listed links, join when active
     ├── webhook.js           # Retry-enabled webhook dispatcher
     ├── jobs.js              # In-memory job queue (MAX_CONCURRENT_JOBS)
     ├── config.js            # Env configuration

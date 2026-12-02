@@ -11,6 +11,8 @@ services:
       - "127.0.0.1:3005:3005"
     volumes:
       - ./recordings:/recordings
+      - ./data:/data                 # watch-links list (persistent)
+      - ./secrets:/secrets:ro        # Google service account key (optional)
     depends_on:
       - speaches
     restart: unless-stopped

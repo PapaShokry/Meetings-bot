@@ -31,8 +31,8 @@ function loadConfig(env = process.env) {
     ffmpegCrf: envInt(env, 'FFMPEG_CRF', 28),
     audioSink: env.AUDIO_SINK || 'meeting_audio',
 
-    // Bot defaults
-    defaultBotName: env.DEFAULT_BOT_NAME || 'Note Taker',
+    // Bot defaults (keep the name transparent: participants must know it records)
+    defaultBotName: env.DEFAULT_BOT_NAME || 'Recording bot',
     defaultBotEmail: env.DEFAULT_BOT_EMAIL || '',
     lobbyTimeoutMinutes: envInt(env, 'LOBBY_TIMEOUT_MINUTES', 15),
     aloneTimeoutMinutes: envInt(env, 'ALONE_TIMEOUT_MINUTES', 3),
@@ -61,6 +61,16 @@ function loadConfig(env = process.env) {
     // Webhooks
     defaultWebhookUrl: env.DEFAULT_WEBHOOK_URL || '',
     webhookRetries: envInt(env, 'WEBHOOK_RETRIES', 3),
+
+    // Google Drive upload (service account; folder shared with its email)
+    googleDriveFolderId: env.GOOGLE_DRIVE_FOLDER_ID || '',
+    googleServiceAccountKeyFile: env.GOOGLE_SERVICE_ACCOUNT_KEY_FILE || '/secrets/gdrive-sa.json',
+
+    // Watch-links mode: poll listed links, join when a meeting is active
+    watchIntervalMinutes: envInt(env, 'WATCH_INTERVAL_MINUTES', 30),
+    watchRejoinCooldownMinutes: envInt(env, 'WATCH_REJOIN_COOLDOWN_MINUTES', 30),
+    watchStoreFile: env.WATCH_STORE_FILE || '/data/watch-links.json',
+    watchAudioProbeSeconds: envInt(env, 'WATCH_AUDIO_PROBE_SECONDS', 10),
 
     // Silence detection
     silenceThresholdDb: envInt(env, 'SILENCE_THRESHOLD_DB', -35),
